@@ -10,7 +10,7 @@
  */
 #pragma once
 #include "defines.h"
-#include <FastLED.h>
+#include <Adafruit_NeoPixel.h>
 
 #define NUM_LEDS 100
 #define LED_TYPE WS2811
@@ -118,8 +118,8 @@ protected:
     const LedShape &m_shape;
     void m_updateLed(uint8_t index, LedPosition &position, float velocity, uint32_t time) override;
 
-    virtual CRGB m_insideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time) {}
-    virtual CRGB m_outsideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time);
+    virtual uint32_t m_insideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time) {return 0;}
+    virtual uint32_t m_outsideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time);
 };
 
 /**
@@ -131,8 +131,8 @@ class YellowShape : public ShapePattern
 {
     using ShapePattern::ShapePattern;
 protected:
-    CRGB m_insideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time) override;
-    // CRGB m_outsideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time) override;
+    uint32_t m_insideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time) override;
+    // uint32_t m_outsideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time) override;
 };
 
 class DiagonalPattern : public LedPatternBase

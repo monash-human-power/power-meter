@@ -44,7 +44,8 @@ uint16_t radii[NUM_LEDS] = {
     34808, 24096, 17942, 28275, 38170, 48714, 58767, 64008, 61698,
     62406};
 
-CRGB leds[NUM_LEDS];
+Adafruit_NeoPixel pixels(NUM_LEDS, PIN_LEDS, NEO_GRB + NEO_KHZ800);
+uint32_t leds[NUM_LEDS];
 
 void LedPatternBase::update(float position, float velocity)
 {
@@ -64,22 +65,23 @@ void LedPatternBase::m_transform(uint8_t index, float angleOffset, LedPosition &
     position.angle = angles[index] + scaledAngle; // This will wrap around as needed.
     // position.angle = angles[index];
     position.radii = radii[index];
-    position.x = (cos16(position.angle) * (position.radii - 1)) >> 16;
-    position.y = (sin16(position.angle) * (position.radii - 1)) >> 16;
+    // position.x = (cos16(position.angle) * (position.radii - 1)) >> 16;
+    // position.y = (sin16(position.angle) * (position.radii - 1)) >> 16;
 }
 
 inline uint8_t LedPatternBase::m_pulsedSine(uint8_t index)
 {
-    return index < 128 ? 255 : cos8(2 * (index - 128));
+    // return index < 128 ? 255 : cos8(2 * (index - 128));
+    return 0;
 }
 
-CRGBPalette16 rainbowPalete = RainbowColors_p;
-CRGBPalette16 rainbowStripePalete = RainbowStripeColors_p;
+// CRGBPalette16 rainbowPalete = RainbowColors_p;
+// CRGBPalette16 rainbowStripePalete = RainbowStripeColors_p;
 
 void RadialLedPattern::m_updateLed(uint8_t index, LedPosition &position, float velocity, uint32_t time)
 {
     // leds[index] = ColorFromPalette(currentPalete, (position.y >> 8) + index);
-    leds[index] = ColorFromPalette(rainbowPalete, (position.radii >> 8) + ((time * 255L / 3000L) * (abs(velocity) / 10 + 1)));
+    // leds[index] = ColorFromPalette(rainbowPalete, (position.radii >> 8) + ((time * 255L / 3000L) * (abs(velocity) / 10 + 1)));
 }
 
 void RedGreenWedges::m_updateLed(uint8_t index, LedPosition &position, float velocity, uint32_t time)
@@ -95,17 +97,17 @@ void RedGreenWedges::m_updateLed(uint8_t index, LedPosition &position, float vel
         if (segment & 0x1)
         {
             // Odd segments.
-            leds[index] = CRGB(0, brightness, 0);
+            leds[index] = pixels.Color (0, brightness, 0);
         }
         else
         {
-            leds[index] = CRGB(brightness, 0, 0);
+            leds[index] = pixels.Color(brightness, 0, 0);
         }
     }
     else if ((int32_t)position.radii > thresholdRadii - 3000)
     {
         // White line.
-        leds[index] = CRGB(brightness, brightness, brightness);
+        leds[index] = pixels.Color(brightness, brightness, brightness);
     }
     else
     {
@@ -113,11 +115,11 @@ void RedGreenWedges::m_updateLed(uint8_t index, LedPosition &position, float vel
         if (segment & 0x1)
         {
             // Odd segments.
-            leds[index] = CRGB(brightness, 0, 0);
+            leds[index] = pixels.Color(brightness, 0, 0);
         }
         else
         {
-            leds[index] = CRGB(0, 0, brightness);
+            leds[index] = pixels.Color(0, 0, brightness);
         }
     }
 }
@@ -134,11 +136,9 @@ void LedMatrix::begin()
     // LOGI("LED", "Info done.");
     // FastLED.setExclusiveDriver(fl::Bus::);
 
-    // tell FastLED about the LED strip configuration
-    FastLED.addLeds<LED_TYPE, PIN_LEDS, COLOR_ORDER>(leds, NUM_LEDS);
-
     // set master brightness control
-    FastLED.setBrightness(BRIGHTNESS);
+    // FastLED.setBrightness(BRIGHTNESS);
+    pixels.begin();
 }
 
 void LedMatrix::update()
@@ -147,7 +147,12 @@ void LedMatrix::update()
     Matrix<2, 1, float> state = powerMeter.imuManager.kalman.getState();
     taskEXIT_CRITICAL(&spinlock);
     patterns[activePattern]->update(state(0, 0), state(1, 0));
-    FastLED.show();
+    // FastLED.show();
+    for (int i = 0; i < NUM_LEDS; i++) {
+        // pixels.setPixelColor(i, leds[i]);
+        pixels.setPixelColor(i, pixels.Color(128,128,128));
+    }
+    pixels.show();
 
     // Move to the next pattern if needed.
     uint32_t now = millis();
@@ -209,7 +214,7 @@ const PointInside LineSegment::isInside(const LedPosition &position) const
     else
     {
         // We are below the line.
-        includeAbove ? PointInside::OUTSIDE : PointInside::INSIDE;
+        return includeAbove ? PointInside::OUTSIDE : PointInside::INSIDE;
     }
 }
 
@@ -243,22 +248,22 @@ void ShapePattern::m_updateLed(uint8_t index, LedPosition &position, float veloc
     }
 }
 
-CRGB ShapePattern::m_outsideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time)
+uint32_t ShapePattern::m_outsideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time)
 {
     // Return black by default.
-    return CRGB(0, 0, 0);
+    return pixels.Color(0, 0, 0);
 }
 
-CRGB YellowShape::m_insideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time)
+uint32_t YellowShape::m_insideUpdate(uint8_t index, LedPosition &position, float velocity, uint32_t time)
 {
-    return CRGB(128, 128, 0);
+    return pixels.Color(128, 128, 0);
 }
 
 void DiagonalPattern::m_updateLed(uint8_t index, LedPosition &position, float velocity, uint32_t time)
 {
     // uint8_t brightness = m_pulsedSine((time * 255L / 3000L) * (abs(velocity) / 10 + 1) - (position.radii >> 8));
     uint8_t brightness = m_pulsedSine((time * 255L / 3000L) - (position.radii >> 8));
-    leds[index] = ColorFromPalette(rainbowPalete, (position.x >> 8) + (position.y >> 8), brightness); // + (time * 255L / 2000L)));
+    // leds[index] = ColorFromPalette(rainbowPalete, (position.x >> 8) + (position.y >> 8), brightness); // + (time * 255L / 2000L)));
     // uint8_t red = 0;
     // uint8_t green = 0;
     // uint8_t blue = 0;
@@ -274,5 +279,5 @@ void DiagonalPattern::m_updateLed(uint8_t index, LedPosition &position, float ve
     // {
     //     blue = 255;
     // }
-    // leds[index] = CRGB(red, green, blue);
+    // leds[index] = uint32_t(red, green, blue);
 }
