@@ -10,7 +10,6 @@
 
 #include "../defines.h"
 #include "imu.h"
-#include "temperature.h"
 #include "data_points.h"
 
 /**

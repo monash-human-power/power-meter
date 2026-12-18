@@ -50,5 +50,4 @@ namespace ChaseCarLink
     };
 
     extern ChaseCarData chaseCarData;
-    extern SemaphoreHandle_t chaseCarDataMutex;
 };

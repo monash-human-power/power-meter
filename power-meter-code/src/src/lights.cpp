@@ -124,6 +124,16 @@ void RedGreenWedges::m_updateLed(uint8_t index, LedPosition &position, float vel
 
 void LedMatrix::begin()
 {
+    delay(5000);
+    // LOGI("LED", "Getting driver info.");
+    // fl::span<const fl::DriverInfo> drivers = FastLED.getDriverInfos();
+    // for (const fl::DriverInfo &driver : drivers)
+    // {
+    //     LOGI("LED", "%s: priority=%d enabled=%d", driver.name, driver.priority, driver.enabled);
+    // }
+    // LOGI("LED", "Info done.");
+    // FastLED.setExclusiveDriver(fl::Bus::);
+
     // tell FastLED about the LED strip configuration
     FastLED.addLeds<LED_TYPE, PIN_LEDS, COLOR_ORDER>(leds, NUM_LEDS);
 

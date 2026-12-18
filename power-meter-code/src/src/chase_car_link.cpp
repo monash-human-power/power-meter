@@ -1,16 +1,14 @@
-/*#include "chase_car_link.h"
+#include "chase_car_link.h"
 #define KEY "CCL"
 extern SemaphoreHandle_t serialMutex;
 
 namespace ChaseCarLink
 {
     ChaseCarData chaseCarData;
-    SemaphoreHandle_t chaseCarDataMutex;
 }
 
 void ChaseCarLink::begin()
 {
-    chaseCarDataMutex = xSemaphoreCreateMutex();
     WiFi.mode(WIFI_STA);
 
     // Put into long range mode: https://esp32.com/viewtopic.php?t=33291
@@ -45,7 +43,7 @@ void ChaseCarLink::begin()
         return;
     }
 
-    xTaskCreatePinnedToCore(m_run, "Chase", 4096, nullptr, 1, nullptr, 1); // Not all that critical.
+    xTaskCreatePinnedToCore(m_run, "Chase", 4096, nullptr, 1, nullptr, 0); // Not all that critical.
 }
 
 void ChaseCarLink::m_send()
@@ -61,11 +59,9 @@ void ChaseCarLink::m_send()
 
 void ChaseCarLink::m_getData()
 {
-    xSemaphoreTake(chaseCarDataMutex, portMAX_DELAY);
     ++chaseCarData.packetId;
     chaseCarData.time = millis();
     chaseCarData.cardError = true;
-    xSemaphoreGive(chaseCarDataMutex);
 }
 
 void ChaseCarLink::m_run(void *pvParameters)
@@ -77,4 +73,3 @@ void ChaseCarLink::m_run(void *pvParameters)
         m_send();
     }
 }
-*/

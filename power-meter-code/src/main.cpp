@@ -10,8 +10,10 @@
 #include <Arduino.h>
 #include "defines.h"
 #include "src/power_meter.h"
+#include "src/chase_car_link.h"
 #include "src/states.h"
 #include "src/lights.h"
+
 
 SemaphoreHandle_t serialMutex;
 TaskHandle_t imuTaskHandle, lowSpeedTaskHandle, connectionTaskHandle, ledTaskHandle, fancyLedTaskHandle;
@@ -86,6 +88,7 @@ void setup()
         2,
         &fancyLedTaskHandle,
         1);
+    ChaseCarLink::begin();
     delay(100);
 }
 
