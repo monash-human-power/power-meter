@@ -10,7 +10,7 @@
  */
 #include "lights.h"
 #include "power_meter.h"
-extern SemaphoreHandle_t serialMutex;
+extern SemaphoreHandle_t serialMutex, ledWiFiMutex;
 extern PowerMeter powerMeter;
 extern portMUX_TYPE spinlock;
 
@@ -124,7 +124,7 @@ void RedGreenWedges::m_updateLed(uint8_t index, LedPosition &position, float vel
 
 void LedMatrix::begin()
 {
-    delay(5000);
+    delay(2000);
     // LOGI("LED", "Getting driver info.");
     // fl::span<const fl::DriverInfo> drivers = FastLED.getDriverInfos();
     // for (const fl::DriverInfo &driver : drivers)
@@ -143,11 +143,13 @@ void LedMatrix::begin()
 
 void LedMatrix::update()
 {
+    // xSemaphoreTake(ledWiFiMutex, portMAX_DELAY);
     taskENTER_CRITICAL(&spinlock);
     Matrix<2, 1, float> state = powerMeter.imuManager.kalman.getState();
     taskEXIT_CRITICAL(&spinlock);
     patterns[activePattern]->update(state(0, 0), state(1, 0));
     FastLED.show();
+    // xSemaphoreGive(ledWiFiMutex);
 
     // Move to the next pattern if needed.
     uint32_t now = millis();

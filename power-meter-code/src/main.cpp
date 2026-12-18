@@ -15,7 +15,7 @@
 #include "src/lights.h"
 
 
-SemaphoreHandle_t serialMutex;
+SemaphoreHandle_t serialMutex, ledWiFiMutex;
 TaskHandle_t imuTaskHandle, lowSpeedTaskHandle, connectionTaskHandle, ledTaskHandle, fancyLedTaskHandle;
 portMUX_TYPE spinlock = portMUX_INITIALIZER_UNLOCKED;
 
@@ -33,6 +33,7 @@ void setup()
     digitalWrite(PIN_LEDR, HIGH);
     // Initialise mutexes
     serialMutex = xSemaphoreCreateMutex(); // Needs to be created before logging anything.
+    ledWiFiMutex = xSemaphoreCreateMutex();
     Serial.begin(SERIAL_BAUD); // Already running from the bootloader.
     Serial.setTimeout(30000);
     LOGI("Setup", "MHP Power meter " SW_VERSION ", " HW_VERSION_STR ". Compiled " __DATE__ ", " __TIME__);

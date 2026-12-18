@@ -17,7 +17,7 @@
 // Chase car unit MAC
 #define CHASE_CAR_UNIT_MAC {0x1c, 0xdb, 0xd4, 0xa7, 0x10, 0x9c}
 #define CHASE_CAR_UNIT_CHANNEL 1
-#define CHASE_CAR_UPDATE_RATE 1000 // Update interval in ms.
+#define CHASE_CAR_UPDATE_RATE 200 // Update interval in ms.
 
 // TODO: Shared library / class with the chase car unit.
 

@@ -1,6 +1,6 @@
 #include "chase_car_link.h"
 #define KEY "CCL"
-extern SemaphoreHandle_t serialMutex;
+extern SemaphoreHandle_t serialMutex, ledWiFiMutex;
 
 namespace ChaseCarLink
 {
@@ -9,7 +9,33 @@ namespace ChaseCarLink
 
 void ChaseCarLink::begin()
 {
+    xTaskCreatePinnedToCore(m_run, "Chase", 4096, nullptr, 1, nullptr, 0); // Not all that critical.
+}
+
+void ChaseCarLink::m_send()
+{
+    m_getData();
+    // xSemaphoreTake(ledWiFiMutex, portMAX_DELAY);
+    const uint8_t peerAddress[6] = CHASE_CAR_UNIT_MAC;
+    esp_err_t result = esp_now_send(peerAddress, (uint8_t *)&chaseCarData, sizeof(chaseCarData));
+    if (result != ESP_OK)
+    {
+        LOGE(KEY, "Couldn't send message (%d)", result);
+    }
+    // xSemaphoreGive(ledWiFiMutex);
+}
+
+void ChaseCarLink::m_getData()
+{
+    ++chaseCarData.packetId;
+    chaseCarData.time = millis();
+    chaseCarData.cardError = true;
+}
+
+void ChaseCarLink::m_run(void *pvParameters)
+{
     WiFi.mode(WIFI_STA);
+
 
     // Put into long range mode: https://esp32.com/viewtopic.php?t=33291
     esp_err_t result;
@@ -27,6 +53,8 @@ void ChaseCarLink::begin()
         return;
     }
 
+    esp_wifi_set_max_tx_power(20);
+
     // Don't really care if the chase car is within range at this point.
     // esp_now_register_send_cb(esp_now_send_cb_t(OnDataSent));
 
@@ -43,29 +71,6 @@ void ChaseCarLink::begin()
         return;
     }
 
-    xTaskCreatePinnedToCore(m_run, "Chase", 4096, nullptr, 1, nullptr, 0); // Not all that critical.
-}
-
-void ChaseCarLink::m_send()
-{
-    m_getData();
-    const uint8_t peerAddress[6] = CHASE_CAR_UNIT_MAC;
-    esp_err_t result = esp_now_send(peerAddress, (uint8_t *)&chaseCarData, sizeof(chaseCarData));
-    if (result != ESP_OK)
-    {
-        LOGE(KEY, "Couldn't send message (%d)", result);
-    }
-}
-
-void ChaseCarLink::m_getData()
-{
-    ++chaseCarData.packetId;
-    chaseCarData.time = millis();
-    chaseCarData.cardError = true;
-}
-
-void ChaseCarLink::m_run(void *pvParameters)
-{
     TickType_t lastTime = xTaskGetTickCount();
     while (true)
     {
