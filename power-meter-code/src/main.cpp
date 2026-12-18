@@ -11,16 +11,11 @@
 #include "defines.h"
 #include "src/power_meter.h"
 #include "src/states.h"
-#include "src/connections.h"
-#include "src/connection_mqtt.h"
-#include "src/connection_ble.h"
-#include "src/config.h"
 #include "src/lights.h"
 
 SemaphoreHandle_t serialMutex;
 TaskHandle_t imuTaskHandle, lowSpeedTaskHandle, connectionTaskHandle, ledTaskHandle, fancyLedTaskHandle;
 portMUX_TYPE spinlock = portMUX_INITIALIZER_UNLOCKED;
-Preferences prefs;
 
 // Main states for the state machine.
 extern StateSleep sleepState;
@@ -29,12 +24,6 @@ StateActive activeState(sleepState, flatState);
 StateSleep sleepState(activeState);
 
 PowerMeter powerMeter;
-Config config;
-
-// Initialise the connection. We need a pointer to it's parent class that isn't on the stack to use as a task parameter.
-MQTTConnection connectionMQTT;
-BLEConnection connectionBLE;
-Connection *connectionBasePtr;
 
 void setup()
 {
@@ -45,10 +34,6 @@ void setup()
     Serial.begin(SERIAL_BAUD); // Already running from the bootloader.
     Serial.setTimeout(30000);
     LOGI("Setup", "MHP Power meter " SW_VERSION ", " HW_VERSION_STR ". Compiled " __DATE__ ", " __TIME__);
-
-    // Load config
-    config.load();
-    config.print();
 
     delay(50); // Help the temp sensors start?
     // LEDs (important to get the task started early).
@@ -67,19 +52,6 @@ void setup()
     
     pinMode(PIN_BOOT, INPUT);
 
-    // Initialise the selected connection.
-    switch (config.connectionMethod)
-    {
-    case CONNECTION_MQTT:
-        // connectionMQTT.begin();
-        connectionBasePtr = &connectionMQTT;
-        break;
-    case CONNECTION_BLE:
-        // connectionBLE.begin();
-        connectionBasePtr = &connectionBLE;
-        break;
-    }
-
     // xTaskCreatePinnedToCore(
     //     taskConnection,
     //     "Connection",
@@ -93,18 +65,6 @@ void setup()
 
     // Start tasks
     // TODO: Determine RAM allocations
-
-    // Communications need to have started before creating low speed. This also relies on queues created in power meter
-    // Side::begin()
-    xTaskCreatePinnedToCore(
-        taskLowSpeed,
-        "LowSpeed",
-        4096,
-        NULL,
-        1, // Low priority.
-        &lowSpeedTaskHandle,
-        1);
-    delay(100);
 
     // Low speed and communications need to have started before IMU.
     xTaskCreatePinnedToCore(
@@ -127,10 +87,6 @@ void setup()
         &fancyLedTaskHandle,
         1);
     delay(100);
-
-    // Create tasks to read data from ADCs
-    // powerMeter.sides[SIDE_LEFT].createDataTask(SIDE_LEFT);
-    // powerMeter.sides[SIDE_RIGHT].createDataTask(SIDE_RIGHT);
 }
 
 void loop()

@@ -13,10 +13,7 @@
 #include "../defines.h"
 #include "kalman.h"
 #include "data_points.h"
-#include "config.h"
 #include <ICM42670P.h>
-
-extern Config config;
 
 /**
  * @brief Calculates the acceleration in m/s
@@ -41,7 +38,7 @@ public:
      * @brief Constructs the manager and assigns pins.
      *
      */
-    IMUManager() : imu(SPI, PIN_SPI_AC_CS), kalman(config.qEnvCovariance, config.rMeasCovariance, KALMAN_X0, KALMAN_P0) {}
+    IMUManager() : imu(SPI, PIN_SPI_AC_CS), kalman(m_qEnvCovariance, m_rMeasCovariance, KALMAN_X0, KALMAN_P0) {}
     // IMUManager() : imu(SPI, PIN_SPI_AC_CS), kalman(DEFAULT_KALMAN_Q, DEFAULT_KALMAN_R, KALMAN_X0, KALMAN_P0) {}
 
     /**
@@ -125,6 +122,8 @@ private:
     uint32_t m_lastRotationTime = 0;
     uint8_t m_sendCount = 0; // Only send once every so often, defined in the config.
     uint16_t m_lastTemperature;
+    Matrix<2, 2, float> m_qEnvCovariance = {0.002, 0, 0, 0.1};
+    Matrix<2, 2, float> m_rMeasCovariance = {100, 0, 0, 0.01};
 };
 
 /**

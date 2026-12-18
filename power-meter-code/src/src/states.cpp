@@ -13,49 +13,17 @@
 #include "states.h"
 extern SemaphoreHandle_t serialMutex;
 
-// Don't include in the header file to stop circular issues.
-#include "connections.h"
-extern Connection *connectionBasePtr;
 extern PowerMeter powerMeter;
-extern Config config;
 
 #include "soc/rtc_cntl_reg.h"
 
 State *StateActive::enter()
 {
-    connectionBasePtr->enable();
     powerMeter.powerUp();
 
     // Main housekeeping loop
     while (m_isActive())
     {
-        // Populate and send the housekeeping data. Update the temperatures at the same time.
-        HousekeepingData housekeeping;
-        housekeeping.temperatures[SIDE_LEFT] = powerMeter.sides[SIDE_LEFT].tempSensor.readTemp();
-        housekeeping.temperatures[SIDE_RIGHT] = powerMeter.sides[SIDE_RIGHT].tempSensor.readTemp();
-        housekeeping.temperatures[SIDE_IMU_TEMP] = powerMeter.imuManager.getLastTemperature();
-        housekeeping.battery = powerMeter.batteryVoltage();
-        housekeeping.offsets[SIDE_LEFT] = config.strain[SIDE_LEFT].offset;
-        housekeeping.offsets[SIDE_RIGHT] = config.strain[SIDE_RIGHT].offset;
-        connectionBasePtr->addHousekeeping(housekeeping);
-
-        // Shut down if the battery is flat a certain number of times in a row.
-        if (housekeeping.battery < MINIMUM_BATTERY)
-        {
-            // Flat this time.
-            m_flatSuccessiveReadings--;
-            if (!m_flatSuccessiveReadings)
-            {
-                // Flat several times in a row. Time to shut down.
-                return &m_flatState;
-            }
-        }
-        else
-        {
-            // Reset counter.
-            m_flatSuccessiveReadings = MINIMUM_BATTERY_SUCCESSIVE;
-        }
-
         debugMemory();
 
         // Delay for ~10s whilst checking UI regularly.
@@ -64,10 +32,6 @@ State *StateActive::enter()
             // If the boot button is pressed, toggle the connection method on next boot.
             if (digitalRead(PIN_BOOT) == LOW)
             {
-                // Boot button is pressed.
-                LOGI("Housekeeping", "Boot button pressed. Will toggle connection mode.");
-                config.toggleConnection();
-                config.save();
                 reboot(false);
             }
 
@@ -92,26 +56,25 @@ State *StateActive::enter()
                 case 'g':
                 case 'G':
                     // Gets the config and prints them.
-                    config.print();
+                    LOGI("Housekeeping", "Config removed.");
                     break;
 
                 case 's':
                 case 'S':
                     // Read configs from the serial port and update them.
-                    config.serialRead();
+                    LOGI("Housekeeping", "Config removed.");
                     break;
 
                 case 'f':
                 case 'F':
                     // Reset config to defaults.
-                    config.removeKey();
-                    LOGI("Housekeeping", "Config will be reset on next boot.");
+                    LOGI("Housekeeping", "Config removed.");
                     break;
                 
                 case 'c':
                 case 'C':
                     // Perform offset compensation.
-                    powerMeter.offsetCompensate();
+                    LOGI("Housekeeping", "Offset comp. removed.");
                     break;
 
                 default:
@@ -143,13 +106,12 @@ bool StateActive::m_isActive()
     uint32_t duration = (micros() - data.timestamp) / 1000000L;
 
     // Work out if it has been too long.
-    return config.sleepTime == 0 || duration < config.sleepTime;
+    return true;
 }
 
 State *StateSleep::enter()
 {
     LOGD("Sleep", "Shutting down the hardware");
-    connectionBasePtr->disable();
     powerMeter.leds.setImpendingSleep();
     powerMeter.imuManager.enableMotion();
     delay(2000);
@@ -169,7 +131,6 @@ State *StateSleep::enter()
 State *StateFlatBattery::enter()
 {
     LOGD("Flat", "Shutting down the hardware");
-    connectionBasePtr->disable();
     powerMeter.leds.setImpendingSleep();
     powerMeter.imuManager.enableMotion(); // TODO: Shutdown entirely.
     delay(2000);
@@ -182,7 +143,6 @@ State *StateFlatBattery::enter()
 void reboot(bool dfu)
 {
     LOGW("Reboot", "About to reboot.");
-    connectionBasePtr->disable();
     powerMeter.powerDown();
     if (dfu)
     {
@@ -193,13 +153,9 @@ void reboot(bool dfu)
     // Allow plenty of time to shut everything down nicely. Flash the LEDs so it is a bit more obvious.
     for (uint8_t i = 0; i < 25; i++)
     {
-        powerMeter.sides[SIDE_LEFT].tempSensor.setLED(true);
-        powerMeter.sides[SIDE_LEFT].tempSensor.setLED(true);
         digitalWrite(PIN_LEDR, HIGH);
         digitalWrite(PIN_LEDG, HIGH);
         delay(100);
-        powerMeter.sides[SIDE_LEFT].tempSensor.setLED(false);
-        powerMeter.sides[SIDE_LEFT].tempSensor.setLED(false);
         digitalWrite(PIN_LEDR, LOW);
         digitalWrite(PIN_LEDG, LOW);
         delay(100);
