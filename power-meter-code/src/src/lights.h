@@ -16,8 +16,13 @@
 #define LED_TYPE WS2811
 #define COLOR_ORDER GRB
 #define BRIGHTNESS 128
-#define NUM_PATTERNS 3
+#define NUM_PATTERNS 4
+#if (HW_VERSION == HW_VERSION_VREAR_WHEEL)
+// Should be mostly driven by the front wheel.
+#define PATTERN_DISPLAY_TIME 11000
+#else
 #define PATTERN_DISPLAY_TIME 10000
+#endif
 
 /**
  * @brief Structure that represents the position of a LED.
@@ -60,6 +65,12 @@ protected:
 };
 
 class RedGreenWedges : public LedPatternBase
+{
+protected:
+    void m_updateLed(uint8_t index, LedPosition &position, float velocity, uint32_t time) override;
+};
+
+class YelloPurpleWedges : public LedPatternBase
 {
 protected:
     void m_updateLed(uint8_t index, LedPosition &position, float velocity, uint32_t time) override;
@@ -150,6 +161,12 @@ class LedMatrix
 public:
     void begin();
     void update();
+    /**
+     * @brief Sets the current pattern and resets the timeout.
+     * 
+     * @param pattern 
+     */
+    void setPattern(int pattern);
     LedPatternBase *patterns[NUM_PATTERNS];
     int activePattern = 0;
 
@@ -157,4 +174,5 @@ private:
     uint32_t m_lastUpdateTime;
 };
 
+extern LedMatrix christmasLeds;
 void taskChristmasLeds(void *pvParameters);

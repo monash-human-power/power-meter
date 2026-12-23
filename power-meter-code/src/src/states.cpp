@@ -102,7 +102,9 @@ bool StateActive::m_isActive()
 {
     // Calculate how long it has been since the last rotation.
     LowSpeedData data;
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     powerMeter.imuManager.setLowSpeedData(data);
+#endif
     uint32_t duration = (micros() - data.timestamp) / 1000000L;
 
     // Work out if it has been too long.
@@ -113,7 +115,9 @@ State *StateSleep::enter()
 {
     LOGD("Sleep", "Shutting down the hardware");
     powerMeter.leds.setImpendingSleep();
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     powerMeter.imuManager.enableMotion();
+#endif
     delay(2000);
     powerMeter.powerDown();
     LOGD("Sleep", "Going to sleep");
@@ -132,7 +136,9 @@ State *StateFlatBattery::enter()
 {
     LOGD("Flat", "Shutting down the hardware");
     powerMeter.leds.setImpendingSleep();
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     powerMeter.imuManager.enableMotion(); // TODO: Shutdown entirely.
+#endif
     delay(2000);
     powerMeter.powerDown();
     LOGD("Flat", "Going to sleep permenantly");
@@ -153,11 +159,13 @@ void reboot(bool dfu)
     // Allow plenty of time to shut everything down nicely. Flash the LEDs so it is a bit more obvious.
     for (uint8_t i = 0; i < 25; i++)
     {
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
         digitalWrite(PIN_LEDR, HIGH);
         digitalWrite(PIN_LEDG, HIGH);
         delay(100);
         digitalWrite(PIN_LEDR, LOW);
         digitalWrite(PIN_LEDG, LOW);
+#endif
         delay(100);
     }
 

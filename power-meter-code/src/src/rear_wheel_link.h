@@ -15,39 +15,29 @@
 #include <esp_wifi.h>
 
 // Chase car unit MAC
-#define CHASE_CAR_UNIT_MAC {0x1c, 0xdb, 0xd4, 0xa7, 0x10, 0x9c}
+// #define CHASE_CAR_UNIT_MAC // {0x1c, 0xdb, 0xd4, 0xa7, 0x10, 0x9c} CHASE CAR UNIT
+#define CHASE_CAR_UNIT_MAC {0x1c, 0xdb, 0xd4, 0xa7, 0x08, 0xa4} // Rear wheel
 #define CHASE_CAR_UNIT_CHANNEL 1
 #define CHASE_CAR_UPDATE_RATE 200 // Update interval in ms.
 
 // TODO: Shared library / class with the chase car unit.
 
-namespace ChaseCarLink
+namespace RearWheelLink
 {
     void begin();
 
     inline void m_send();
     inline void m_getData();
     void m_run(void *pvParameters);
-
-    struct __attribute__((__packed__)) ChaseCarData
+    // void m_onReceive(const esp_now_recv_info_t *receivedInfo, const uint8_t *incomingData, int len); // New API
+    void m_onReceive(const uint8_t *mac_addr, const uint8_t *data, int data_len); // Old API.
+    struct __attribute__((__packed__)) LinkData
     {
-        uint32_t packetId = 0;
-        uint32_t time;
-        bool cardError;
-        bool bleConnected;
-        bool gnssValid;
-        float gnssSpeed;
-        float gnssDistance;
-        float gnssMaxSpeed;
-        float wheelSpeed;
-        float wheelDistance;
-        float activeSourceSpeed;
-        float activeSourceDistance;
-        uint32_t skippedHp;
-        uint32_t skippedLp;
-        float temperature;
-        float pressure;
+        int pattern;
+        float position;
+        float velocity;
     };
-
-    extern ChaseCarData chaseCarData;
+    
+    void extrapolateData(LinkData &data);
+    extern LinkData linkData;
 };

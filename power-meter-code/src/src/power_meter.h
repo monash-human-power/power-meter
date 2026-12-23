@@ -21,45 +21,45 @@ class LEDs
 public:
     /**
      * @brief Sets the pins to be outputs correctly.
-     * 
+     *
      */
     void begin();
 
     /**
      * @brief Sets the current connection state to indicate.
-     * 
+     *
      * @param state the new state to indicate.
      */
     void setConnState(EnumConnState state);
 
     /**
      * @brief Indicates the power meter will soon sleep.
-     * 
+     *
      */
     void setImpendingSleep();
 
     /**
      * @brief Runs the task to manage the LEDs.
-     * 
+     *
      */
     void run();
 
     /**
      * @brief Turns off the LEDs.
-     * 
+     *
      */
     void powerDown();
 
 private:
     /**
      * @brief One round of flashing for connecting.
-     * 
+     *
      */
     void m_cycleConnConnecting1();
 
     /**
      * @brief One round of flashing for connecting.
-     * 
+     *
      */
     void m_cycleConnConnecting2();
 
@@ -71,8 +71,8 @@ private:
 
 /**
  * @brief Task that controls the LEDs.
- * 
- * @param pvParameters 
+ *
+ * @param pvParameters
  */
 void taskLED(void *pvParameters);
 
@@ -115,15 +115,16 @@ public:
      */
     uint32_t batteryVoltage();
 
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     /**
      * @brief Keeps a record of the current orientation and speed.
      *
      */
     IMUManager imuManager;
-
+#endif
     /**
      * @brief LEDs on the device.
-     * 
+     *
      */
     LEDs leds;
 };

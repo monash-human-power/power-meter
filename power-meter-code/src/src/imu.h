@@ -15,7 +15,10 @@
 #include "data_points.h"
 #include <ICM42670P.h>
 
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
+
 /**
+ * 
  * @brief Calculates the acceleration in m/s
  *
  */
@@ -144,3 +147,5 @@ void irqIMUActive();
  *
  */
 void irqIMUWake();
+
+#endif

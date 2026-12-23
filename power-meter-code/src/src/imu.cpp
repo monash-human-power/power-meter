@@ -19,7 +19,7 @@ extern portMUX_TYPE spinlock;
 #include <driver/rtc_io.h>
 
 volatile uint32_t imuTime;
-
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
 void IMUManager::begin()
 {
     LOGD("IMU", "Starting IMU");
@@ -228,3 +228,4 @@ void irqIMUWake()
     // TODO
     LOGI("Wake", "Wakeup interrupt received");
 }
+#endif

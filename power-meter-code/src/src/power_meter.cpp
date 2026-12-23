@@ -17,8 +17,10 @@ extern portMUX_TYPE spinlock;
 
 void LEDs::begin()
 {
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     pinMode(PIN_LEDR, OUTPUT);
     pinMode(PIN_LEDG, OUTPUT);
+#endif
 #ifdef HAS_BLUE_LED
     pinMode(PIN_LEDB, OUTPUT);
 #endif
@@ -62,9 +64,11 @@ void LEDs::run()
     {
         if (m_sleepPending)
         {
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
             digitalWrite(PIN_LEDR, HIGH);
             NOTIFY_DELAY(50);
             digitalWrite(PIN_LEDR, LOW);
+#endif
             NOTIFY_DELAY(200);
         }
         else
@@ -76,17 +80,21 @@ void LEDs::run()
                 NOTIFY_DELAY(1000);
                 break;
             case CONN_STATE_SHUTTING_DOWN:
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
                 digitalWrite(PIN_LEDR, HIGH);
+#endif
                 NOTIFY_DELAY(1000);
                 break;
             case CONN_STATE_RECEIVING:
-    #ifdef HAS_BLUE_LED
+#ifdef HAS_BLUE_LED
                 digitalWrite(PIN_LEDB, HIGH);
                 NOTIFY_DELAY(4000);
                 break;
-    #endif
+#endif
             case CONN_STATE_SENDING:
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
                 digitalWrite(PIN_LEDG, HIGH);
+#endif
                 NOTIFY_DELAY(4000);
                 break;
             case CONN_STATE_CONNECTING_1:
@@ -103,8 +111,10 @@ void LEDs::run()
 void LEDs::powerDown()
 {
     // Normal LEDs
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     digitalWrite(PIN_LEDR, LOW);
     digitalWrite(PIN_LEDG, LOW);
+#endif
 #ifdef HAS_BLUE_LED
     digitalWrite(PIN_LEDB, LOW);
 #endif
@@ -114,13 +124,13 @@ void LEDs::m_cycleConnConnecting1()
 {
 #ifdef HAS_BLUE_LED
     digitalWrite(PIN_LEDB, HIGH);
-#else
+#elif (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     digitalWrite(PIN_LEDG, HIGH);
 #endif
     NOTIFY_DELAY_RETURN(50);
 #ifdef HAS_BLUE_LED
     digitalWrite(PIN_LEDB, LOW);
-#else
+#elif (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     digitalWrite(PIN_LEDG, LOW);
 #endif
     NOTIFY_DELAY_RETURN(950);
@@ -128,9 +138,11 @@ void LEDs::m_cycleConnConnecting1()
 
 void LEDs::m_cycleConnConnecting2()
 {
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     digitalWrite(PIN_LEDG, HIGH);
     NOTIFY_DELAY_RETURN(50);
     digitalWrite(PIN_LEDG, LOW);
+#endif
     NOTIFY_DELAY_RETURN(450);
 }
 
@@ -170,7 +182,9 @@ void PowerMeter::begin()
     leds.begin();
 
     // Initialise the IMU
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     imuManager.begin();
+#endif
 }
 
 void PowerMeter::powerDown()
@@ -184,15 +198,20 @@ void PowerMeter::powerDown()
 void PowerMeter::powerUp()
 {
     LOGI("Power", "Power up");
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     // Start the IMU
     imuManager.startEstimating();
+#endif
 }
-
 
 uint32_t PowerMeter::batteryVoltage()
 {
     // return analogRead(PIN_BATTERY_VOLTAGE);
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     return (analogRead(PIN_BATTERY_VOLTAGE) * SUPPLY_VOLTAGE * VOLTAGE_DIVIDER_RATIO) >> 12;
+#else
+    return 0;
+#endif
 }
 
 void debugMemory()

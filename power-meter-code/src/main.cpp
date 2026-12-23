@@ -10,7 +10,7 @@
 #include <Arduino.h>
 #include "defines.h"
 #include "src/power_meter.h"
-#include "src/chase_car_link.h"
+#include "src/rear_wheel_link.h"
 #include "src/states.h"
 #include "src/lights.h"
 
@@ -29,8 +29,10 @@ PowerMeter powerMeter;
 
 void setup()
 {
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     pinMode(PIN_LEDR, OUTPUT);
     digitalWrite(PIN_LEDR, HIGH);
+#endif
     // Initialise mutexes
     serialMutex = xSemaphoreCreateMutex(); // Needs to be created before logging anything.
     ledWiFiMutex = xSemaphoreCreateMutex();
@@ -69,6 +71,7 @@ void setup()
     // Start tasks
     // TODO: Determine RAM allocations
 
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
     // Low speed and communications need to have started before IMU.
     xTaskCreatePinnedToCore(
         taskIMU,
@@ -78,7 +81,8 @@ void setup()
         3, // Make this a higher priority than other tasks.
         &imuTaskHandle,
         0); // Pin to core 0 so that we don't miss interrupts when updating the LEDs.
-    delay(100);
+#endif
+        delay(100);
 
     // Fancy Christmas lights task.
     xTaskCreatePinnedToCore(
@@ -89,7 +93,7 @@ void setup()
         2,
         &fancyLedTaskHandle,
         1);
-    ChaseCarLink::begin();
+    RearWheelLink::begin();
     delay(100);
 }
 
