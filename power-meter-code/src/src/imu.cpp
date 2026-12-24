@@ -15,14 +15,11 @@ extern TaskHandle_t imuTaskHandle;
 extern PowerMeter powerMeter;
 extern portMUX_TYPE spinlock;
 
-#include "connections.h"
-extern Connection *connectionBasePtr;
-
 #include <esp_sleep.h>
 #include <driver/rtc_io.h>
 
 volatile uint32_t imuTime;
-
+#if (HW_VERSION != HW_VERSION_VREAR_WHEEL)
 void IMUManager::begin()
 {
     LOGD("IMU", "Starting IMU");
@@ -86,21 +83,6 @@ void IMUManager::processIMUEvent(inv_imu_sensor_event_t *evt)
         Matrix<2, 1, float> state = kalman.getState();
         data.position = state(0, 0);
         data.velocity = state(1, 0);
-
-        // Check whether it should be sent.
-        if (m_sendCount >= config.imuHowOften)
-        {
-            // We should send this time.
-            data.xAccel = xAccel;
-            data.yAccel = yAccel;
-            data.zAccel = SCALE_ACCEL(evt->accel[2]);
-            data.xGyro = SCALE_GYRO(evt->gyro[0]);
-            data.yGyro = SCALE_GYRO(evt->gyro[1]);
-            data.zGyro = zGyro;
-            connectionBasePtr->addIMU(data);
-            m_sendCount = 0;
-        }
-        m_sendCount++;
 
         // Calculate the number of rotations.
         // Calculate the current sector.
@@ -246,3 +228,4 @@ void irqIMUWake()
     // TODO
     LOGI("Wake", "Wakeup interrupt received");
 }
+#endif

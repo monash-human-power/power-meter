@@ -18,7 +18,7 @@
 #if !defined(HW_VERSION)
 #error "No hardware version specified (set this in constants.h)."
 #endif
-#if (HW_VERSION != HW_VERSION_V1_0_4) && (HW_VERSION != HW_VERSION_V1_0_5) && (HW_VERSION != HW_VERSION_V1_1_1)
+#if (HW_VERSION != HW_VERSION_V1_0_4) && (HW_VERSION != HW_VERSION_V1_0_5) && (HW_VERSION != HW_VERSION_V1_1_1) && (HW_VERSION != HW_VERSION_VREAR_WHEEL)
 #error "Unsupported hardware version specified (set this in constants.h)"
 #endif
 
@@ -29,6 +29,8 @@
 #define HW_VERSION_STR "v1.0.5"
 #elif HW_VERSION == HW_VERSION_V1_1_1
 #define HW_VERSION_STR "v1.1.1"
+#elif HW_VERSION == HW_VERSION_VREAR_WHEEL
+#define HW_VERSION_STR "rear wheel"
 #endif
 
 /**
@@ -101,6 +103,13 @@
 #define SPARE_GPIO_4 17
 #define SPARE_GPIO_5 16
 #define SPARE_GPIO_6 15
+#endif
+
+// Christmas lights
+#if (HW_VERSION == HW_VERSION_V1_0_5)
+#define PIN_LEDS 43
+#elif (HW_VERSION == HW_VERSION_VREAR_WHEEL)
+#define PIN_LEDS 43
 #endif
 
 // Communications
